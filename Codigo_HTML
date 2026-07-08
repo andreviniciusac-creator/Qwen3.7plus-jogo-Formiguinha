@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>🐜 A Formiguinha Aventureira - Múltiplos Mundos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            touch-action: none;
+        }
+
+        html, body {
+            overflow: hidden;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive;
+            background: #2d5a27;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: optimizeSpeed;
+            image-rendering: -webkit-optimize-contrast;
+        }
+
+        #startScreen, #levelSelect, #shopScreen {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(180deg, #87CEEB 0%, #4CAF50 60%, #2d5a27 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        #startScreen.hidden, #levelSelect.hidden, #shopScreen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .title {
+            font-size: clamp(24px, 5vw, 50px);
+            color: #fff;
+            text-shadow: 3px 3px 0 #333, -1px -1px 0 #333, 1px -1px 0 #333, -1px 1px 0 #333;
+            margin-bottom: 10px;
+            animation: bounce 1s ease-in-out infinite alternate;
+            text-align: center;
+            padding: 0 10px;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-15px); }
+        }
+
+        .subtitle {
+            font-size: clamp(14px, 3vw, 22px);
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .btn-primary {
+            font-family: inherit;
+            font-size: clamp(18px, 4vw, 32px);
+            padding: 12px 40px;
+            margin: 8px;
+            background: linear-gradient(180deg, #FF6B6B, #EE4444);
+            color: white;
+            border: 4px solid #CC3333;
+            border-radius: 50px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #990000;
+            box-shadow: 0 6px 0 #992222, 0 8px 15px rgba(0,0,0,0.3);
+            transition: all 0.1s;
+            min-width: 200px;
+        }
+
+        .btn-primary:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #992222;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(180deg, #4ECDC4, #44A08D);
+            border-color: #2E8B7B;
+            box-shadow: 0 6px 0 #2E8B7B, 0 8px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-secondary:active {
+            box-shadow: 0 2px 0 #2E8B7B;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+            max-width: 600px;
+        }
+
+        .level-card {
+            background: linear-gradient(180deg, #fff 0%, #f0f0f0 100%);
+            border: 4px solid #333;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 6px 0 #333;
+            position: relative;
+        }
+
+        .level-card:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #333;
+        }
+
+        .level-card.locked {
+            opacity: 0.6;
+            filter: grayscale(0.8);
+        }
+
+        .level-icon {
+            font-size: clamp(40px, 10vw, 60px);
+            margin-bottom: 10px;
+        }
+
+        .level-name {
+            font-size: clamp(14px, 3vw, 20px);
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .level-stars {
+            font-size: 18px;
+        }
+
+        .coins-display {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.6);
+            color: #FFD700;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: clamp(16px, 3vw, 24px);
+            z-index: 90;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        #hud {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 50;
+            pointer-events: none;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .hud-item {
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: clamp(12px, 2.5vw, 20px);
+            text-shadow: 1px 1px 0 #000;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .hud-score { color: #FFD700; }
+        .hud-lives { color: #FF6B6B; }
+        .hud-level { color: #87CEEB; }
+        .hud-powerup { 
+            color: #FF69B4;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        #gameOver, #levelComplete {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 20px;
+        }
+
+        #gameOver.show, #levelComplete.show {
+            display: flex;
+        }
+
+        .go-title {
+            font-size: clamp(28px, 7vw, 50px);
+            color: #FF6B6B;
+            text-shadow: 3px 3px 0 #333;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .go-score {
+            font-size: clamp(18px, 4vw, 32px);
+            color: #FFD700;
+            text-shadow: 2px 2px 0 #333;
+            margin-bottom: 10px;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            padding: 20px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        .shop-item {
+            background: linear-gradient(180deg, #fff 0%, #f0f0f0 100%);
+            border: 4px solid #333;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #333;
+        }
+
+        .shop-item:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #333;
+        }
+
+        .shop-item.owned {
+            border-color: #4ECDC4;
+            background: linear-gradient(180deg, #E0F7FA 0%, #B2EBF2 100%);
+        }
+
+        .shop-item.selected {
+            border-color: #FFD700;
+            box-shadow: 0 0 15px #FFD700;
+        }
+
+        .shop-icon {
+            font-size: clamp(36px, 8vw, 50px);
+            margin-bottom: 8px;
+        }
+
+        .shop-price {
+            font-size: clamp(14px, 3vw, 20px);
+            color: #FFD700;
+            text-shadow: 1px 1px 0 #333;
+            font-weight: bold;
+        }
+
+        .powerup-bar {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 25px;
+            display: flex;
+            gap: 10px;
+            z-index: 60;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .powerup-icon {
+            font-size: 28px;
+            animation: bounce 0.5s ease-in-out;
+        }
+
+        .instructions {
+            font-size: clamp(12px, 2.5vw, 16px);
+            color: #fff;
+            text-shadow: 1px 1px 0 #333;
+            margin-top: 15px;
+            text-align: center;
+            padding: 0 20px;
+            line-height: 1.6;
+            max-width: 90%;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.6);
+            color: white;
+            border: 3px solid #fff;
+            border-radius: 25px;
+            padding: 8px 16px;
+            font-size: clamp(14px, 3vw, 20px);
+            cursor: pointer;
+            z-index: 95;
+            font-family: inherit;
+        }
+
+        .back-btn:active {
+            background: rgba(0,0,0,0.8);
+        }
+
+        @media (max-width: 600px) {
+            .level-grid, .shop-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="startScreen">
+    <div style="font-size: clamp(60px, 15vw, 100px); animation: bounce 0.5s ease-in-out infinite alternate;">🐜</div>
+    <div class="title">A Formiguinha Aventureira</div>
+    <div class="subtitle">🌍 Múltiplos Mundos! 🌟</div>
+    <button class="btn-primary" onclick="showLevelSelect()">🎮 JOGAR</button>
+    <button class="btn-primary btn-secondary" onclick="showShop()"> LOJA</button>
+    <div class="instructions">
+        🎯 Colete itens e evite obstáculos<br>
+        ⚡ Pegue power-ups especiais<br>
+        🏆 Desbloqueie todos os níveis!<br>
+        🕹️ Setas ou toque para mover
+    </div>
+</div>
+
+<div id="levelSelect" class="hidden">
+    <div class="back-btn" onclick="showStartScreen()">⬅️ Voltar</div>
+    <div class="title" style="margin-top: 40px;">Escolha o Nível</div>
+    <div class="level-grid" id="levelGrid"></div>
+</div>
+
+<div id="shopScreen" class="hidden">
+    <div class="back-btn" onclick="showStartScreen()">⬅️ Voltar</div>
+    <div class="coins-display" id="shopCoins">🪙 0</div>
+    <div class="title" style="margin-top: 40px;">Loja de Skins</div>
+    <div class="shop-grid" id="shopGrid"></div>
+</div>
+
+<div id="hud" style="display:none;">
+    <div class="hud-item hud-score" id="scoreDisplay">⭐ 0</div>
+    <div class="hud-item hud-level" id="levelDisplay">🌍 Nível 1</div>
+    <div class="hud-item hud-lives" id="livesDisplay">❤️❤️❤️</div>
+</div>
+
+<div class="powerup-bar" id="powerupBar" style="display:none;"></div>
+
+<div id="gameOver">
+    <div class="go-title">💫 Fim de Jogo! </div>
+    <div class="go-score" id="finalScore">Pontos: 0</div>
+    <div class="go-score" id="coinsEarned">🪙 +0 moedas</div>
+    <button class="btn-primary" onclick="restartLevel()">🔄 Tentar Novamente</button>
+    <button class="btn-primary btn-secondary" onclick="showLevelSelect()">📋 Níveis</button>
+</div>
+
+<div id="levelComplete">
+    <div class="go-title" style="color: #4ECDC4;">🎉 Nível Completo! 🎉</div>
+    <div class="go-score" id="levelScore">Pontos: 0</div>
+    <div class="go-score" id="levelStars">⭐⭐⭐</div>
+    <div class="go-score" id="levelCoins">🪙 +0 moedas</div>
+    <button class="btn-primary" onclick="nextLevel()">➡️ Próximo Nível</button>
+    <button class="btn-primary btn-secondary" onclick="showLevelSelect()">📋 Escolher Nível</button>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+// Otimização para iOS
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = 'medium';
+
+let W, H;
+function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Audio system
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+}
+
+function playSound(freq, duration, type='sine', vol=0.15) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+}
+
+const SOUNDS = {
+    collect: () => { playSound(523, 0.1); setTimeout(() => playSound(659, 0.1), 50); setTimeout(() => playSound(784, 0.15), 100); },
+    star: () => { playSound(784, 0.1); setTimeout(() => playSound(988, 0.1), 60); setTimeout(() => playSound(1175, 0.2), 120); },
+    hit: () => { playSound(200, 0.3, 'sawtooth', 0.1); setTimeout(() => playSound(150, 0.3, 'sawtooth', 0.08), 100); },
+    powerup: () => { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => playSound(f, 0.15, 'sine', 0.1), i * 80)); },
+    levelUp: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => playSound(f, 0.2, 'sine', 0.12), i * 100)); },
+    win: () => { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => setTimeout(() => playSound(f, 0.3, 'sine', 0.15), i * 150)); }
+};
+
+// Level definitions
+const LEVELS = [
+    {
+        id: 1,
+        name: "Jardim Encantado",
+        icon: "🌸",
+        bg: { top: '#87CEEB', bottom: '#4CAF50' },
+        targetScore: 200,
+        obstacles: ['rain'],
+        items: ['leaf', 'sugar', 'flower'],
+        powerups: ['speed'],
+        enemies: ['drop'],
+        unlocked: true
+    },
+    {
+        id: 2,
+        name: "Cozinha Perigosa",
+        icon: "",
+        bg: { top: '#FFE4B5', bottom: '#DEB887' },
+        targetScore: 400,
+        obstacles: ['water', 'heat'],
+        items: ['crumb', 'cookie', 'apple', 'juice'],
+        powerups: ['shield', 'magnet'],
+        enemies: ['drop', 'steam'],
+        unlocked: false
+    },
+    {
+        id: 3,
+        name: "Floresta Mística",
+        icon: "🌲",
+        bg: { top: '#90EE90', bottom: '#228B22' },
+        targetScore: 600,
+        obstacles: ['wind', 'branches'],
+        items: ['berry', 'mushroom', 'nectar', 'seed'],
+        powerups: ['speed', 'shield', 'time'],
+        enemies: ['spider', 'drop'],
+        unlocked: false
+    },
+    {
+        id: 4,
+        name: "Parque Divertido",
+        icon: "",
+        bg: { top: '#FFB6C1', bottom: '#FF69B4' },
+        targetScore: 800,
+        obstacles: ['balls', 'toys'],
+        items: ['candy', 'balloon', 'toy', 'icecream'],
+        powerups: ['magnet', 'speed', 'shield'],
+        enemies: ['ball', 'toy'],
+        unlocked: false
+    },
+    {
+        id: 5,
+        name: "Reino da Rainha",
+        icon: "👑",
+        bg: { top: '#FFD700', bottom: '#FFA500' },
+        targetScore: 1000,
+        obstacles: ['guards', 'traps'],
+        items: ['royal', 'crown', 'jewel', 'honey'],
+        powerups: ['all'],
+        enemies: ['guard', 'trap'],
+        boss: true,
+        unlocked: false
+    }
+];
+
+// Game state
+let game = {
+    running: false,
+    score: 0,
+    lives: 3,
+    level: 1,
+    combo: 0,
+    comboTimer: 0,
+    time: 0,
+    shakeTimer: 0,
+    shakeIntensity: 0,
+    coins: parseInt(localStorage.getItem('antCoins') || '0'),
+    unlockedLevels: parseInt(localStorage.getItem('antUnlocked') || '1')
+};
+
+// Player skins
+const SKINS = [
+    { id: 'classic', emoji: '', name: 'Clássica', price: 0, color: '#1a1a2e' },
+    { id: 'red', emoji: '🐜', name: 'Vermelha', price: 50, color: '#CC3333' },
+    { id: 'blue', emoji: '🐜', name: 'Azul', price: 50, color: '#3366CC' },
+    { id: 'green', emoji: '🐜', name: 'Verde', price: 50, color: '#33CC33' },
+    { id: 'gold', emoji: '🐜', name: 'Dourada', price: 100, color: '#FFD700' },
+    { id: 'rainbow', emoji: '🐜', name: 'Arco-íris', price: 150, color: 'rainbow' }
+];
+
+let currentSkin = localStorage.getItem('antSkin') || 'classic';
+let ownedSkins = JSON.parse(localStorage.getItem('antOwnedSkins') || '["classic"]');
+
+// Ant
+let ant = {
+    x: 0, y: 0,
+    vx: 0, vy: 0,
+    speed: 3.5,
+    size: 20,
+    dir: 0,
+    walkPhase: 0,
+    invincible: 0,
+    trail: [],
+    powerups: {
+        speed: 0,
+        shield: 0,
+        magnet: 0
+    }
+};
+
+// Input
+let keys = {};
+let mobileDir = { up: false, down: false, left: false, right: false };
+
+document.addEventListener('keydown', e => {
+    keys[e.key] = true;
+    e.preventDefault();
+});
+document.addEventListener('keyup', e => {
+    keys[e.key] = false;
+});
+
+// Mobile controls
+const isMobile = /Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(navigator.userAgent) || window.innerWidth < 800;
+
+// Touch controls
+let touchStartX, touchStartY;
+canvas.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    touchStartX = t.clientX;
+    touchStartY = t.clientY;
+    e.preventDefault();
+}, { passive: false });
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const t = e.touches[0];
+    const dx = t.clientX - touchStartX;
+    const dy = t.clientY - touchStartY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist > 10) {
+        mobileDir.left = dx < -15;
+        mobileDir.right = dx > 15;
+        mobileDir.up = dy < -15;
+        mobileDir.down = dy > 15;
+    }
+}, { passive: false });
+
+canvas.addEventListener('touchend', e => {
+    mobileDir.left = mobileDir.right = mobileDir.up = mobileDir.down = false;
+    e.preventDefault();
+}, { passive: false });
+
+// Items and entities
+let items = [];
+let enemies = [];
+let particles = [];
+let powerupItems = [];
+let levelData = null;
+
+const ITEM_TYPES = {
+    leaf: { emoji: '', points: 10, size: 22 },
+    sugar: { emoji: '🧊', points: 15, size: 20 },
+    flower: { emoji: '🌸', points: 20, size: 24 },
+    crumb: { emoji: '🍪', points: 15, size: 20 },
+    cookie: { emoji: '🍪', points: 25, size: 24 },
+    apple: { emoji: '🍎', points: 20, size: 26 },
+    juice: { emoji: '🧃', points: 18, size: 22 },
+    berry: { emoji: '', points: 20, size: 20 },
+    mushroom: { emoji: '', points: 25, size: 24 },
+    nectar: { emoji: '🍯', points: 30, size: 22 },
+    seed: { emoji: '🌰', points: 15, size: 18 },
+    candy: { emoji: '🍬', points: 25, size: 22 },
+    balloon: { emoji: '🎈', points: 20, size: 26 },
+    toy: { emoji: '', points: 30, size: 28 },
+    icecream: { emoji: '🍦', points: 35, size: 26 },
+    royal: { emoji: '💎', points: 40, size: 24 },
+    crown: { emoji: '👑', points: 50, size: 28 },
+    jewel: { emoji: '💍', points: 45, size: 22 },
+    honey: { emoji: '🍯', points: 35, size: 24 },
+    star: { emoji: '⭐', points: 50, size: 28 },
+    rainbow: { emoji: '🌈', points: 100, size: 32 }
+};
+
+const POWERUP_TYPES = {
+    speed: { emoji: '⚡', duration: 300, color: '#FFD700' },
+    shield: { emoji: '🛡️', duration: 400, color: '#4ECDC4' },
+    magnet: { emoji: '🧲', duration: 350, color: '#FF69B4' },
+    time: { emoji: '⏰', duration: 0, color: '#9370DB' }
+};
+
+function spawnItem() {
+    const itemKeys = levelData.items;
+    const typeKey = itemKeys[Math.floor(Math.random() * itemKeys.length)];
+    const type = ITEM_TYPES[typeKey];
+    
+    items.push({
+        x: Math.random() * (W - 60) + 30,
+        y: Math.random() * (H - 120) + 60,
+        type: type,
+        key: typeKey,
+        bobPhase: Math.random() * Math.PI * 2,
+        scale: 0,
+        life: 600 + Math.random() * 400
+    });
+}
+
+function spawnPowerup() {
+    if (Math.random() > 0.3) return;
+    const keys = Object.keys(POWERUP_TYPES);
+    const key = keys[Math.floor(Math.random() * keys.length)];
+    
+    powerupItems.push({
+        x: Math.random() * (W - 60) + 30,
+        y: Math.random() * (H - 120) + 60,
+        type: key,
+        life: 400,
+        scale: 0
+    });
+}
+
+function spawnEnemy() {
+    const enemyTypes = levelData.enemies;
+    const type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+    
+    enemies.push({
+        x: Math.random() * W,
+        y: -30,
+        type: type,
+        speed: 2 + game.level * 0.5 + Math.random() * 2,
+        size: type === 'guard' ? 35 : 15,
+        wobble: Math.random() * Math.PI * 2
+    });
+}
+
+function initLevel(levelNum) {
+    game.level = levelNum;
+    levelData = LEVELS.find(l => l.id === levelNum);
+    
+    ant.x = W / 2;
+    ant.y = H / 2;
+    ant.speed = 3.5;
+    ant.invincible = 60;
+    ant.trail = [];
+    ant.powerups = { speed: 0, shield: 0, magnet: 0 };
+    
+    items = [];
+    enemies = [];
+    particles = [];
+    powerupItems = [];
+    
+    // Spawn initial items
+    for (let i = 0; i < 5 + levelNum; i++) spawnItem();
+    
+    updateHUD();
+}
+
+function addParticles(x, y, color, count=8) {
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 / count) * i + Math.random() * 0.5;
+        const speed = 2 + Math.random() * 3;
+        particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 30 + Math.random() * 20,
+            maxLife: 50,
+            size: 3 + Math.random() * 4,
+            color: color
+        });
+    }
+}
+
+function activatePowerup(type) {
+    if (type === 'time') {
+        game.score += 50;
+        SOUNDS.powerup();
+    } else {
+        ant.powerups[type] = POWERUP_TYPES[type].duration;
+        SOUNDS.powerup();
+        updatePowerupBar();
+    }
+}
+
+function updatePowerupBar() {
+    const bar = document.getElementById('powerupBar');
+    bar.innerHTML = '';
+    
+    Object.entries(ant.powerups).forEach(([key, value]) => {
+        if (value > 0) {
+            const icon = document.createElement('div');
+            icon.className = 'powerup-icon';
+            icon.textContent = POWERUP_TYPES[key].emoji;
+            bar.appendChild(icon);
+        }
+    });
+    
+    bar.style.display = bar.children.length > 0 ? 'flex' : 'none';
+}
+
+// Drawing functions
+function drawBackground() {
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, levelData.bg.top);
+    grad.addColorStop(1, levelData.bg.bottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    
+    // Level-specific decorations
+    if (game.level === 1) {
+        // Garden flowers
+        ctx.fillStyle = 'rgba(255,255,255,0.3)';
+        for (let i = 0; i < 20; i++) {
+            const x = (i * 137 + game.time * 0.02) % W;
+            const y = (i * 97) % H;
+            ctx.beginPath();
+            ctx.arc(x, y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    } else if (game.level === 2) {
+        // Kitchen tiles
+        ctx.strokeStyle = 'rgba(0,0,0,0.05)';
+        ctx.lineWidth = 2;
+        const tileSize = 50;
+        for (let x = 0; x < W; x += tileSize) {
+            ctx.beginPath();
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, H);
+            ctx.stroke();
+        }
+        for (let y = 0; y < H; y += tileSize) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.lineTo(W, y);
+            ctx.stroke();
+        }
+    }
+}
+
+function drawAnt() {
+    const a = ant;
+    const blink = a.invincible > 0 && Math.floor(a.invincible / 4) % 2;
+    if (blink) return;
+
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(a.dir);
+
+    const walkBob = Math.sin(a.walkPhase) * 2;
+    const skin = SKINS.find(s => s.id === currentSkin);
+    const bodyColor = skin.color === 'rainbow' ? 
+        `hsl(${game.time * 2 % 360}, 70%, 40%)` : skin.color;
+
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(2, 4, a.size * 0.8, a.size * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Shield effect
+    if (ant.powerups.shield > 0) {
+        ctx.strokeStyle = `rgba(78, 205, 196, ${0.5 + Math.sin(game.time * 0.1) * 0.2})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, a.size * 1.3, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // Magnet effect
+    if (ant.powerups.magnet > 0) {
+        ctx.strokeStyle = `rgba(255, 105, 180, 0.4)`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, a.size * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    // Body
+    ctx.fillStyle = bodyColor;
+    ctx.beginPath();
+    ctx.ellipse(-a.size * 0.6, walkBob * 0.5, a.size * 0.5, a.size * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, walkBob * 0.3, a.size * 0.35, a.size * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(a.size * 0.55, walkBob * 0.2, a.size * 0.35, a.size * 0.32, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(a.size * 0.65, walkBob * 0.2 - 4, 4, 0, Math.PI * 2);
+    ctx.arc(a.size * 0.65, walkBob * 0.2 + 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(a.size * 0.68, walkBob * 0.2 - 4, 2.5, 0, Math.PI * 2);
+    ctx.arc(a.size * 0.68, walkBob * 0.2 + 4, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Antennae
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 2;
+    const antWave = Math.sin(game.time * 0.1) * 5;
+    ctx.beginPath();
+    ctx.moveTo(a.size * 0.7, -5);
+    ctx.quadraticCurveTo(a.size * 0.9, -15 + antWave, a.size * 1.1, -18 + antWave);
+    ctx.moveTo(a.size * 0.7, 5);
+    ctx.quadraticCurveTo(a.size * 0.9, 15 - antWave, a.size * 1.1, 18 - antWave);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function drawItems() {
+    // Magnet effect - attract items
+    if (ant.powerups.magnet > 0) {
+        items.forEach(item => {
+            const dx = ant.x - item.x;
+            const dy = ant.y - item.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < 150) {
+                item.x += dx * 0.05;
+                item.y += dy * 0.05;
+            }
+        });
+    }
+
+    items.forEach(item => {
+        if (item.scale < 1) item.scale += 0.05;
+        const bob = Math.sin(game.time * 0.05 + item.bobPhase) * 5;
+        
+        ctx.save();
+        ctx.translate(item.x, item.y + bob);
+        ctx.scale(item.scale, item.scale);
+        ctx.font = `${item.type.size}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.type.emoji, 0, 0);
+        ctx.restore();
+    });
+
+    // Powerups
+    powerupItems.forEach(p => {
+        if (p.scale < 1) p.scale += 0.05;
+        const pulse = 1 + Math.sin(game.time * 0.1) * 0.1;
+        
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(p.scale * pulse, p.scale * pulse);
+        ctx.font = '30px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(POWERUP_TYPES[p.type].emoji, 0, 0);
+        ctx.restore();
+    });
+}
+
+function drawEnemies() {
+    enemies.forEach(e => {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        
+        if (e.type === 'drop') {
+            ctx.fillStyle = 'rgba(100, 180, 255, 0.8)';
+            ctx.beginPath();
+            ctx.moveTo(0, -e.size * 0.6);
+            ctx.quadraticCurveTo(e.size * 0.5, 0, 0, e.size * 0.5);
+            ctx.quadraticCurveTo(-e.size * 0.5, 0, 0, -e.size * 0.6);
+            ctx.fill();
+        } else if (e.type === 'guard') {
+            ctx.font = '35px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('️', 0, 0);
+        } else if (e.type === 'spider') {
+            ctx.font = '30px serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('🕷️', 0, 0);
+        } else if (e.type === 'ball') {
+            ctx.fillStyle = '#FF6B6B';
+            ctx.beginPath();
+            ctx.arc(0, 0, e.size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        ctx.restore();
+    });
+}
+
+function drawParticles() {
+    particles.forEach(p => {
+        const alpha = p.life / p.maxLife;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    });
+}
+
+// Update functions
+function updateAnt() {
+    let dx = 0, dy = 0;
+    
+    if (keys['ArrowLeft'] || keys['a'] || keys['A'] || mobileDir.left) dx -= 1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D'] || mobileDir.right) dx += 1;
+    if (keys['ArrowUp'] || keys['w'] || keys['W'] || mobileDir.up) dy -= 1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S'] || mobileDir.down) dy += 1;
+
+    if (dx !== 0 && dy !== 0) {
+        dx *= 0.707;
+        dy *= 0.707;
+    }
+
+    const moving = dx !== 0 || dy !== 0;
+    let speed = ant.speed;
+    
+    if (ant.powerups.speed > 0) speed *= 1.5;
+    
+    ant.vx = dx * speed;
+    ant.vy = dy * speed;
+    ant.x += ant.vx;
+    ant.y += ant.vy;
+
+    ant.x = Math.max(ant.size, Math.min(W - ant.size, ant.x));
+    ant.y = Math.max(ant.size + 50, Math.min(H - ant.size, ant.y));
+
+    if (moving) {
+        ant.dir = Math.atan2(dy, dx);
+        ant.walkPhase += 0.3;
+        
+        if (game.time % 3 === 0) {
+            ant.trail.push({ x: ant.x, y: ant.y });
+            if (ant.trail.length > 30) ant.trail.shift();
+        }
+    }
+
+    // Update powerups
+    Object.keys(ant.powerups).forEach(key => {
+        if (ant.powerups[key] > 0) {
+            ant.powerups[key]--;
+            if (ant.powerups[key] % 60 === 0) updatePowerupBar();
+        }
+    });
+
+    if (ant.invincible > 0) ant.invincible--;
+}
+
+function updateEntities() {
+    // Items collection
+    items.forEach(item => {
+        item.life--;
+        const dx = ant.x - item.x;
+        const dy = ant.y - item.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < ant.size + item.type.size * 0.5) {
+            game.combo++;
+            game.comboTimer = 120;
+            const multiplier = Math.min(game.combo, 5);
+            const points = item.type.points * multiplier;
+            game.score += points;
+            game.coins += Math.floor(points / 10);
+            
+            SOUNDS.collect();
+            addParticles(item.x, item.y, '#FFD700', 10);
+            item.life = 0;
+        }
+    });
+
+    // Powerup collection
+    powerupItems.forEach(p => {
+        p.life--;
+        const dx = ant.x - p.x;
+        const dy = ant.y - p.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < ant.size + 20) {
+            activatePowerup(p.type);
+            addParticles(p.x, p.y, POWERUP_TYPES[p.type].color, 15);
+            p.life = 0;
+        }
+    });
+
+    // Enemy collision
+    if (ant.invincible <= 0 && ant.powerups.shield <= 0) {
+        enemies.forEach(e => {
+            const dx = ant.x - e.x;
+            const dy = ant.y - e.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < ant.size + e.size * 0.6) {
+                game.lives--;
+                ant.invincible = 90;
+                game.combo = 0;
+                game.shakeTimer = 15;
+                game.shakeIntensity = 8;
+                SOUNDS.hit();
+                addParticles(ant.x, ant.y, '#FF6B6B', 10);
+                
+                if (game.lives <= 0) {
+                    endGame();
+                }
+            }
+        });
+    } else if (ant.powerups.shield > 0) {
+        // Shield destroys enemies
+        enemies.forEach(e => {
+            const dx = ant.x - e.x;
+            const dy = ant.y - e.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist < ant.size + e.size) {
+                e.y = H + 50;
+                addParticles(e.x, e.y, '#4ECDC4', 8);
+                game.score += 20;
+            }
+        });
+    }
+
+    // Update enemies
+    enemies.forEach(e => {
+        e.y += e.speed;
+        e.x += Math.sin(game.time * 0.05 + e.wobble) * 0.5;
+    });
+
+    items = items.filter(i => i.life > 0);
+    powerupItems = powerupItems.filter(p => p.life > 0);
+    enemies = enemies.filter(e => e.y < H + 50);
+    particles = particles.filter(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.1;
+        p.life--;
+        return p.life > 0;
+    });
+}
+
+function updateHUD() {
+    document.getElementById('scoreDisplay').textContent = `⭐ ${game.score}`;
+    document.getElementById('levelDisplay').textContent = `${levelData.icon} ${levelData.name}`;
+    
+    let hearts = '';
+    for (let i = 0; i < game.lives; i++) hearts += '❤️';
+    document.getElementById('livesDisplay').textContent = hearts;
+}
+
+function checkLevelComplete() {
+    if (game.score >= levelData.targetScore) {
+        levelComplete();
+    }
+}
+
+// Spawn timers
+let itemTimer = 0, enemyTimer = 0, powerupTimer = 0;
+
+function update() {
+    if (!game.running) return;
+    game.time++;
+
+    if (game.comboTimer > 0) {
+        game.comboTimer--;
+        if (game.comboTimer <= 0) game.combo = 0;
+    }
+
+    if (game.shakeTimer > 0) game.shakeTimer--;
+
+    updateAnt();
+    updateEntities();
+    updateHUD();
+    checkLevelComplete();
+
+    // Spawning
+    itemTimer++;
+    if (itemTimer >= Math.max(30, 80 - game.level * 5)) {
+        itemTimer = 0;
+        if (items.length < 8 + game.level) spawnItem();
+    }
+
+    enemyTimer++;
+    if (enemyTimer >= Math.max(20, 60 - game.level * 5)) {
+        enemyTimer = 0;
+        if (enemies.length < 3 + game.level * 2) spawnEnemy();
+    }
+
+    powerupTimer++;
+    if (powerupTimer >= 300) {
+        powerupTimer = 0;
+        spawnPowerup();
+    }
+}
+
+function draw() {
+    ctx.save();
+
+    if (game.shakeTimer > 0) {
+        const intensity = game.shakeIntensity * (game.shakeTimer / 15);
+        ctx.translate((Math.random() - 0.5) * intensity, (Math.random() - 0.5) * intensity);
+    }
+
+    drawBackground();
+    drawItems();
+    drawEnemies();
+    drawAnt();
+    drawParticles();
+
+    ctx.restore();
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+// UI Functions
+function showStartScreen() {
+    document.getElementById('startScreen').classList.remove('hidden');
+    document.getElementById('levelSelect').classList.add('hidden');
+    document.getElementById('shopScreen').classList.add('hidden');
+    document.getElementById('hud').style.display = 'none';
+    document.getElementById('powerupBar').style.display = 'none';
+    document.getElementById('gameOver').classList.remove('show');
+    document.getElementById('levelComplete').classList.remove('show');
+}
+
+function showLevelSelect() {
+    initAudio();
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('levelSelect').classList.remove('hidden');
+    
+    const grid = document.getElementById('levelGrid');
+    grid.innerHTML = '';
+    
+    LEVELS.forEach(level => {
+        const card = document.createElement('div');
+        card.className = 'level-card' + (level.unlocked && level.id <= game.unlockedLevels ? '' : ' locked');
+        card.onclick = () => level.id <= game.unlockedLevels && startLevel(level.id);
+        
+        const stars = '⭐'.repeat(level.id <= game.unlockedLevels ? Math.min(3, Math.floor(game.unlockedLevels / level.id)) : 0) || '🔒';
+        
+        card.innerHTML = `
+            <div class="level-icon">${level.icon}</div>
+            <div class="level-name">${level.name}</div>
+            <div class="level-stars">${stars}</div>
+        `;
+        
+        grid.appendChild(card);
+    });
+}
+
+function showShop() {
+    initAudio();
+    document.getElementById('startScreen').classList.add('hidden');
+    document.getElementById('shopScreen').classList.remove('hidden');
+    document.getElementById('shopCoins').textContent = `🪙 ${game.coins}`;
+    
+    const grid = document.getElementById('shopGrid');
+    grid.innerHTML = '';
+    
+    SKINS.forEach(skin => {
+        const item = document.createElement('div');
+        const owned = ownedSkins.includes(skin.id);
+        const selected = currentSkin === skin.id;
+        
+        item.className = 'shop-item' + (owned ? ' owned' : '') + (selected ? ' selected' : '');
+        item.onclick = () => buyOrSelectSkin(skin.id);
+        
+        item.innerHTML = `
+            <div class="shop-icon">${skin.emoji}</div>
+            <div style="font-weight: bold; color: #333;">${skin.name}</div>
+            <div class="shop-price">${owned ? (selected ? '✅ Selecionada' : '✅ Possui') : `🪙 ${skin.price}`}</div>
+        `;
+        
+        grid.appendChild(item);
+    });
+}
+
+function buyOrSelectSkin(skinId) {
+    const skin = SKINS.find(s => s.id === skinId);
+    
+    if (ownedSkins.includes(skinId)) {
+        currentSkin = skinId;
+        localStorage.setItem('antSkin', currentSkin);
+    } else if (game.coins >= skin.price) {
+        game.coins -= skin.price;
+        ownedSkins.push(skinId);
+        currentSkin = skinId;
+        localStorage.setItem('antCoins', game.coins);
+        localStorage.setItem('antOwnedSkins', JSON.stringify(ownedSkins));
+        localStorage.setItem('antSkin', currentSkin);
+        SOUNDS.collect();
+    } else {
+        SOUNDS.hit();
+        alert('Moedas insuficientes! 🪙');
+        return;
+    }
+    
+    showShop();
+}
+
+function startLevel(levelNum) {
+    game.running = true;
+    game.score = 0;
+    game.lives = 3;
+    game.combo = 0;
+    game.time = 0;
+    
+    initLevel(levelNum);
+    
+    document.getElementById('levelSelect').classList.add('hidden');
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('gameOver').classList.remove('show');
+    document.getElementById('levelComplete').classList.remove('show');
+}
+
+function endGame() {
+    game.running = false;
+    localStorage.setItem('antCoins', game.coins);
+    
+    document.getElementById('finalScore').textContent = `⭐ Pontos: ${game.score}`;
+    document.getElementById('coinsEarned').textContent = `🪙 +${Math.floor(game.score / 10)} moedas`;
+    document.getElementById('gameOver').classList.add('show');
+}
+
+function levelComplete() {
+    game.running = false;
+    
+    const stars = game.lives === 3 ? 3 : game.lives === 2 ? 2 : 1;
+    const coinsEarned = Math.floor(game.score / 10) + stars * 10;
+    game.coins += coinsEarned;
+    
+    // Unlock next level
+    if (game.level === game.unlockedLevels && game.unlockedLevels < LEVELS.length) {
+        game.unlockedLevels++;
+        localStorage.setItem('antUnlocked', game.unlockedLevels);
+    }
+    
+    localStorage.setItem('antCoins', game.coins);
+    
+    SOUNDS.win();
+    
+    document.getElementById('levelScore').textContent = `⭐ Pontos: ${game.score}`;
+    document.getElementById('levelStars').textContent = '⭐'.repeat(stars);
+    document.getElementById('levelCoins').textContent = `🪙 +${coinsEarned} moedas`;
+    document.getElementById('levelComplete').classList.add('show');
+}
+
+function restartLevel() {
+    startLevel(game.level);
+}
+
+function nextLevel() {
+    if (game.level < LEVELS.length) {
+        startLevel(game.level + 1);
+    } else {
+        showLevelSelect();
+    }
+}
+
+// Initialize
+gameLoop();
+</script>
+</body>
+</html>
